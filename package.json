@@ -1,0 +1,44 @@
+{
+  "name": "@tavily/pi-extension",
+  "version": "0.1.2",
+  "description": "Official Tavily extension for the Pi coding agent",
+  "type": "module",
+  "keywords": [
+    "pi-package",
+    "pi-extension",
+    "tavily",
+    "web-search",
+    "llm-tools"
+  ],
+  "files": [
+    "index.ts",
+    "README.md",
+    "RELEASING.md",
+    "docs"
+  ],
+  "pi": {
+    "extensions": [
+      "./index.ts"
+    ]
+  },
+  "scripts": {
+    "check": "tsc --noEmit --module nodenext --moduleResolution nodenext --target es2022 --types node --skipLibCheck index.ts",
+    "pack:check": "npm pack --dry-run",
+    "prepublishOnly": "npm run check && npm run pack:check"
+  },
+  "dependencies": {
+    "@tavily/core": "^0.7.3"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-ai": "*",
+    "@earendil-works/pi-coding-agent": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "typescript": "^5.9.3"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/davclark/pi-tavily.git"
+  }
+}
