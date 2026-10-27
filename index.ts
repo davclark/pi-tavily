@@ -533,10 +533,7 @@ export default function (pi: ExtensionAPI) {
       "Batch multiple URLs into a single web_fetch call when possible.",
     ],
     parameters: Type.Object({
-      urls: Type.Union([
-        Type.String({ description: "A single URL to extract content from." }),
-        Type.Array(Type.String(), { maxItems: 20, description: "A list of URLs to extract content from. Maximum 20 URLs." }),
-      ]),
+      urls: Type.Array(Type.String(), { maxItems: 20, description: "A list of URLs to extract content from. Maximum 20 URLs." }),
       query: Type.Optional(Type.String({ description: "User intent for reranking extracted content chunks." })),
       chunks_per_source: Type.Optional(Type.Integer({ minimum: 1, maximum: 5, default: 3, description: "Maximum relevant chunks per source. Available only when query is provided." })),
       extract_depth: Type.Optional(StringEnum(EXTRACT_DEPTH, { description: "The depth of the extraction process." })),
