@@ -20,7 +20,7 @@ It does **not** define packaging, auth flow, implementation details, or code str
 Expose exactly **two** Pi tools:
 
 1. `web_search`
-2. `web_fetch`
+2. `tavily_extract`
 
 Rationale:
 - keep the tool surface small for better model tool selection
@@ -46,7 +46,7 @@ Examples:
 Do **not** expose camelCase in the Pi tool contract.
 
 ### URL batching
-- `web_fetch` accepts multiple URLs.
+- `tavily_extract` accepts multiple URLs.
 - The public parameter is always `urls`, not `url`.
 
 ### Output safety
@@ -206,13 +206,13 @@ Includes credit usage information in the response.
 
 ---
 
-# Tool: `web_fetch`
+# Tool: `tavily_extract`
 
 ## Purpose
 Fetch content from one or more known URLs using Tavily Extract.
 
 ## Backend mapping
-- Pi tool name: `web_fetch`
+- Pi tool name: `tavily_extract`
 - Tavily backend: `extract()`
 
 ## Public parameter contract
@@ -273,7 +273,7 @@ This section is part of the contract because it affects how the tools should be 
 - the user does not already have a URL
 - the task begins from a query
 
-## Use `web_fetch` when
+## Use `tavily_extract` when
 - the user provides one or more URLs
 - the user wants content extracted from known pages
 - the task begins from specific URLs instead of a search query
@@ -284,15 +284,15 @@ This section is part of the contract because it affects how the tools should be 
 
 ## Tool list
 - `web_search`
-- `web_fetch`
+- `tavily_extract`
 
 ## Naming policy
 - public parameters remain in `snake_case`
-- public tool names remain generic: `web_search`, `web_fetch`
+- public tool names stay stable: `web_search`, `tavily_extract`
 
 ## Backend mapping
 - `web_search` → Tavily `search()`
-- `web_fetch` → Tavily `extract()`
+- `tavily_extract` → Tavily `extract()`
 
 ## v1 exclusions
 - no `crawl`
@@ -309,5 +309,14 @@ This contract is satisfied only if the eventual implementation:
 2. uses the exact tool names defined here
 3. uses snake_case public parameters
 4. exposes the parameter surfaces defined here
-5. keeps `web_fetch` as the Pi-facing name even though it maps to Tavily Extract
+5. keeps `tavily_extract` as the Pi-facing name even though it maps to Tavily Extract
 6. does not introduce extra public tools in v1
+
+## v2 revision (fork)
+
+- `web_fetch` was renamed to `tavily_extract`: the plain `web_fetch` name is
+  reserved for a local, dependency-free fetch tool (direct HTTP GET). Keeping a
+  generic, collision-free name for the cloud-backed tool makes the
+  local/cloud split visible to the model.
+- Both tools now return non-cancellation failures as explicit tool results
+  (`isError: true`) with retry/fallback guidance, instead of throwing.

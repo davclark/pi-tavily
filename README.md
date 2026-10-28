@@ -1,17 +1,11 @@
 # pi-tavily
 
-Official Tavily extension for the Pi coding agent.
-
-Published package name:
-
-```bash
-@tavily/pi-extension
-```
-
-Install in Pi with:
+Private fork of the Tavily extension for the Pi coding agent
+(`@tavily/pi-extension`), maintained locally. Installed in Pi from this
+git remote instead of npm:
 
 ```bash
-pi install npm:@tavily/pi-extension
+pi install git+ssh://git@github.com/davclark/pi-tavily.git
 ```
 
 ## What it adds
@@ -19,7 +13,9 @@ pi install npm:@tavily/pi-extension
 This extension adds two Tavily-powered tools to Pi:
 
 - `web_search` — search the web with Tavily Search
-- `web_fetch` — extract content from one or more URLs with Tavily Extract
+- `tavily_extract` — extract content from one or more URLs with Tavily Extract
+  (renamed from `web_fetch`; the plain `web_fetch` name is reserved for a
+  local, dependency-free fetch tool that makes direct HTTP requests)
 
 ## Authentication
 
@@ -110,12 +106,12 @@ Supports the full v1 parameter surface defined in `docs/tool-contract.md`, inclu
 - `exact_match`
 - `include_usage`
 
-### `web_fetch`
+### `tavily_extract`
 
 Backed by Tavily Extract.
 
 Supports the full v1 parameter surface defined in `docs/tool-contract.md`, including:
-- `urls`
+- `urls` (array of URLs, up to 20)
 - `query`
 - `chunks_per_source`
 - `extract_depth`
@@ -125,19 +121,37 @@ Supports the full v1 parameter surface defined in `docs/tool-contract.md`, inclu
 - `timeout`
 - `include_usage`
 
+## Failure behavior
+
+Both tools turn non-cancellation failures into explicit tool results
+(`isError: true`) instead of throwing, so the model can decide what to do:
+
+- **HTTP 5xx from `api.tavily.com`** (e.g., `503 Error: {...}`) — reported as a
+  transient upstream failure; the result says to retry the same call or fall
+  back to the local `web_fetch` tool.
+- **HTTP 4xx** — reported as a rejected request with the Tavily error body;
+  the result says to fix the query/URLs or use the local fetch tool.
+- **Missing `TAVILY_API_KEY`** — reported with a hint to set the key or use
+  the local fetch tool.
+- **Cross-field validation errors** (see Validation rules) — reported verbatim.
+
+Cancellation still throws, so pi's abort UX works unchanged.
+
 ## Validation rules
 
 The extension currently enforces a few important contract rules:
 
 - `web_search.chunks_per_source` requires `search_depth: "advanced"`
 - `web_search.country` is only valid with `topic: "general"`
-- `web_fetch.chunks_per_source` requires `query`
-- `web_fetch` allows a maximum of 20 URLs
+- `tavily_extract.chunks_per_source` requires `query`
+- `tavily_extract` allows a maximum of 20 URLs
 
 ## Notes
 
 - Public Pi tool parameters use Tavily-style `snake_case`.
-- For deep page extraction, prefer `web_search` to discover URLs first, then `web_fetch` to extract selected pages.
+- For deep page extraction, prefer `web_search` to discover URLs first, then
+  the local `web_fetch` tool for static pages; use `tavily_extract` only for
+  JS-rendered pages or when Tavily's query-reranked chunks are specifically needed.
 - Large outputs may be truncated for Pi context safety, with the full output saved to a temp file.
 
 ## Releasing
