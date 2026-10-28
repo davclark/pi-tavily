@@ -315,8 +315,7 @@ This contract is satisfied only if the eventual implementation:
 ## v2 revision (fork)
 
 - `web_fetch` was renamed to `tavily_extract`: the plain `web_fetch` name is
-  reserved for a local, dependency-free fetch tool (direct HTTP GET). Keeping a
-  generic, collision-free name for the cloud-backed tool makes the
-  local/cloud split visible to the model.
+  left free for other fetch tools. Giving the cloud-backed tool a distinct,
+  collision-free name keeps the tool surface unambiguous.
 - Both tools now return non-cancellation failures as explicit tool results
   (`isError: true`) with retry/fallback guidance, instead of throwing.

@@ -231,8 +231,8 @@ function isAborted(error: unknown) {
  *   `${status} Error: ${JSON.stringify(body)}`
  * (network failures surface as generic fetch/undici errors).
  * Classify the failure and return model-facing text so the model can decide
- * to retry, fix the request, or fall back to the local web_fetch tool,
- * instead of pi surfacing a bare thrown error.
+ * to retry, fix the request, or fetch the URLs directly, instead of pi
+ * surfacing a bare thrown error.
  */
 function describeTavilyFailure(toolName: string, error: unknown): string {
   const reason = error instanceof Error ? error.message : String(error);
@@ -245,7 +245,7 @@ function describeTavilyFailure(toolName: string, error: unknown): string {
 
   if (reason.startsWith("Missing TAVILY_API_KEY")) {
     lines.push(`Reason: ${reason}`);
-    lines.push("Options: set TAVILY_API_KEY, or use the local web_fetch tool, which makes direct HTTP requests and needs no API key.");
+    lines.push("Option: set TAVILY_API_KEY to use the Tavily tools.");
     return lines.join("\n");
   }
 
@@ -256,16 +256,16 @@ function describeTavilyFailure(toolName: string, error: unknown): string {
         `Tavily upstream error: HTTP ${status} from api.tavily.com - a transient server-side failure, not a problem with your query or URLs.`,
       );
       lines.push(
-        `Options: retry the same call, or fall back to the local web_fetch tool for a direct HTTP fetch. (Details: ${reason})`,
+        `Options: retry the same call, or fetch the URLs directly. (Details: ${reason})`,
       );
     } else {
       lines.push(`Tavily rejected the request: HTTP ${status}. The query or URLs are likely the problem. (Details: ${reason})`);
-      lines.push("Options: fix the query/URLs, or use the local web_fetch tool for a direct HTTP fetch.");
+      lines.push("Options: fix the query/URLs, or fetch the URLs directly.");
     }
   } else {
     lines.push(`Reason: ${reason}`);
     lines.push(
-      "Options: retry the same call (network failures are often transient), or fall back to the local web_fetch tool for a direct HTTP fetch.",
+      "Options: retry the same call (network failures are often transient), or fetch the URLs directly.",
     );
   }
 
@@ -510,10 +510,10 @@ export default function (pi: ExtensionAPI) {
       "Use time_range or start_date/end_date when freshness matters.",
       "Keep include_domains and exclude_domains short and relevant; use them only when domain constraints improve quality.",
       "Keep max_results modest because setting it too high can lower average result quality.",
-      "Use include_raw_content only when full extracted page content is truly needed; otherwise prefer search for discovery and then the local web_fetch tool for deeper extraction from selected URLs.",
+      "Use include_raw_content only when full extracted page content is truly needed; otherwise prefer search for discovery and then a fetch tool for deeper extraction from selected URLs.",
       "Use exact_match only for verbatim names or phrases and wrap the target phrase in quotes inside the query.",
       "Use auto_parameters when the user intent is broad or ambiguous, but remember it may choose advanced search depth and increase cost.",
-      "After web_search, extract content from specific URLs with the local web_fetch tool; use tavily_extract only when a page needs JavaScript rendering or Tavily's query-reranked chunks.",
+      "After web_search, extract content from specific URLs; use tavily_extract only when a page needs JavaScript rendering or Tavily's query-reranked chunks.",
     ],
     parameters: Type.Object({
       query: Type.String({ description: "The search query to execute with Tavily." }),
@@ -586,13 +586,13 @@ export default function (pi: ExtensionAPI) {
     name: "tavily_extract",
     label: "Tavily Extract",
     description:
-      "Extract web page content from one or more specified URLs via Tavily's cloud extraction API (JavaScript rendering, query reranking). Prefer the local web_fetch tool for ordinary pages; use this for JS-heavy pages or when Tavily's reranked chunks are specifically needed. Failures (e.g., upstream 5xx) are returned as explicit results you can react to: retry, or fall back to the local web_fetch tool.",
+      "Extract web page content from one or more specified URLs via Tavily's cloud extraction API (JavaScript rendering, query reranking). Prefer a direct HTTP fetch for ordinary static pages; use this for JS-heavy pages or when Tavily's reranked chunks are specifically needed. Failures (e.g., upstream 5xx) are returned as explicit results you can react to: retry, or fall back to a direct fetch.",
     promptSnippet:
-      "Extract content from known URLs via Tavily's cloud API (JS-rendered pages). Prefer the local web_fetch tool for ordinary static pages.",
+      "Extract content from known URLs via Tavily's cloud API. Use for JS-rendered pages or when Tavily's query-reranked chunks are needed.",
     promptGuidelines: [
-      "Prefer the local web_fetch tool for extracting page content; use tavily_extract when a page needs JavaScript rendering or Tavily's query-reranked chunks.",
+      "Use tavily_extract when a page needs JavaScript rendering or Tavily's query-reranked chunks; prefer a direct HTTP fetch for ordinary static pages.",
       "Batch multiple URLs into a single tavily_extract call when possible.",
-      "If a call fails with an upstream/transport error (e.g., HTTP 503), retry once or fall back to the local web_fetch tool.",
+      "If a call fails with an upstream/transport error (e.g., HTTP 503), retry once or fall back to a direct HTTP fetch.",
     ],
     parameters: Type.Object({
       urls: Type.Array(Type.String(), { maxItems: 20, description: "A list of URLs to extract content from. Maximum 20 URLs." }),

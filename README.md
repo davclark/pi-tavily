@@ -14,8 +14,7 @@ This extension adds two Tavily-powered tools to Pi:
 
 - `web_search` — search the web with Tavily Search
 - `tavily_extract` — extract content from one or more URLs with Tavily Extract
-  (renamed from `web_fetch`; the plain `web_fetch` name is reserved for a
-  local, dependency-free fetch tool that makes direct HTTP requests)
+  (renamed from `web_fetch`, which is left free for other fetch tools)
 
 ## Authentication
 
@@ -127,12 +126,11 @@ Both tools turn non-cancellation failures into explicit tool results
 (`isError: true`) instead of throwing, so the model can decide what to do:
 
 - **HTTP 5xx from `api.tavily.com`** (e.g., `503 Error: {...}`) — reported as a
-  transient upstream failure; the result says to retry the same call or fall
-  back to the local `web_fetch` tool.
+  transient upstream failure; the result says to retry the same call or fetch
+  the URLs directly.
 - **HTTP 4xx** — reported as a rejected request with the Tavily error body;
-  the result says to fix the query/URLs or use the local fetch tool.
-- **Missing `TAVILY_API_KEY`** — reported with a hint to set the key or use
-  the local fetch tool.
+  the result says to fix the query/URLs or fetch directly.
+- **Missing `TAVILY_API_KEY`** — reported with a hint to set the key.
 - **Cross-field validation errors** (see Validation rules) — reported verbatim.
 
 Cancellation still throws, so pi's abort UX works unchanged.
@@ -150,7 +148,7 @@ The extension currently enforces a few important contract rules:
 
 - Public Pi tool parameters use Tavily-style `snake_case`.
 - For deep page extraction, prefer `web_search` to discover URLs first, then
-  the local `web_fetch` tool for static pages; use `tavily_extract` only for
+  a direct HTTP fetch for static pages; use `tavily_extract` only for
   JS-rendered pages or when Tavily's query-reranked chunks are specifically needed.
 - Large outputs may be truncated for Pi context safety, with the full output saved to a temp file.
 
